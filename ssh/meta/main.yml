@@ -1,0 +1,14 @@
+#SPDX-License-Identifier: MIT-0
+---
+galaxy_info:
+  author: hardening
+  description: Harden OpenSSH authentication for key-only login.
+  license: MIT
+  min_ansible_version: "2.10"
+  galaxy_tags:
+    - ssh
+    - openssh
+    - hardening
+    - security
+
+dependencies: []

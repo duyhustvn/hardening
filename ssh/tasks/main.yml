@@ -1,0 +1,73 @@
+#SPDX-License-Identifier: MIT-0
+---
+- name: Ensure OpenSSH server is installed
+  ansible.builtin.package:
+    name: "{{ ssh_server_package }}"
+    state: present
+  when: ssh_install_server | bool
+
+- name: Validate managed SSH authorized key entries
+  ansible.builtin.assert:
+    that:
+      - item.user is defined
+      - item.key is defined
+      - item.key | length > 0
+    fail_msg: "Each ssh_authorized_keys item must define user and key."
+  loop: "{{ ssh_authorized_keys }}"
+  loop_control:
+    label: "{{ item.user | default('missing-user') }}"
+
+- name: Ensure SSH key directories exist
+  ansible.builtin.file:
+    path: "{{ ssh_authorized_key_home }}/.ssh"
+    state: directory
+    owner: "{{ item.owner | default(item.user) }}"
+    group: "{{ item.group | default(item.user) }}"
+    mode: "0700"
+  vars:
+    ssh_authorized_key_home: "{{ item.home | default('/root' if item.user == 'root' else '/home/' ~ item.user) }}"
+  loop: "{{ ssh_authorized_keys }}"
+  loop_control:
+    label: "{{ item.user }}"
+
+- name: Install managed SSH public keys
+  ansible.builtin.lineinfile:
+    path: "{{ ssh_authorized_key_home }}/.ssh/authorized_keys"
+    line: "{{ item.key }}"
+    state: "{{ item.state | default('present') }}"
+    create: true
+    owner: "{{ item.owner | default(item.user) }}"
+    group: "{{ item.group | default(item.user) }}"
+    mode: "0600"
+  vars:
+    ssh_authorized_key_home: "{{ item.home | default('/root' if item.user == 'root' else '/home/' ~ item.user) }}"
+  loop: "{{ ssh_authorized_keys }}"
+  loop_control:
+    label: "{{ item.user }}"
+
+- name: Confirm key-based SSH access before disabling password login
+  ansible.builtin.assert:
+    that:
+      - ssh_confirm_key_based_access | bool
+    fail_msg: >-
+      Verify that at least one sudo/admin user can log in with an SSH key, then
+      set ssh_confirm_key_based_access: true before disabling password SSH login.
+  when: ssh_disable_password_authentication | bool
+
+- name: Apply SSH authentication hardening
+  ansible.builtin.blockinfile:
+    path: "{{ ssh_sshd_config_path }}"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - SSH AUTHENTICATION HARDENING"
+    insertbefore: BOF
+    create: false
+    backup: "{{ ssh_backup_config | bool }}"
+    block: "{{ lookup('ansible.builtin.template', 'sshd_authentication_hardening.conf.j2') }}"
+    validate: "{{ ssh_sshd_binary }} -t -f %s"
+  notify: Reload ssh
+
+- name: Ensure SSH service is enabled and running
+  ansible.builtin.service:
+    name: "{{ ssh_service_name }}"
+    enabled: true
+    state: started
+  when: ssh_manage_service | bool

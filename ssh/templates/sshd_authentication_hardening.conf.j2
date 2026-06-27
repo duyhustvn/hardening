@@ -1,0 +1,20 @@
+{% if ssh_enable_public_key_authentication | bool %}
+PubkeyAuthentication yes
+{% endif %}
+{% if ssh_disable_password_authentication | bool %}
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+{% endif %}
+{% if ssh_enforce_public_key_authentication | bool %}
+AuthenticationMethods publickey
+{% endif %}
+{% if ssh_disable_root_login | bool %}
+PermitRootLogin no
+{% endif %}
+{% if ssh_disable_empty_passwords | bool %}
+PermitEmptyPasswords no
+{% endif %}
+{% for item in ssh_extra_sshd_options %}
+{{ item.option }} {{ item.value }}
+{% endfor %}

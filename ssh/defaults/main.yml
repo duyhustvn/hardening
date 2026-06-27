@@ -1,0 +1,34 @@
+#SPDX-License-Identifier: MIT-0
+---
+ssh_install_server: true
+ssh_manage_service: true
+ssh_backup_config: true
+
+ssh_server_package: "{{ 'openssh' if ansible_os_family == 'Suse' else 'openssh-server' }}"
+ssh_service_name: "{{ 'sshd' if ansible_os_family in ['RedHat', 'Suse'] else 'ssh' }}"
+ssh_sshd_config_path: /etc/ssh/sshd_config
+ssh_sshd_binary: /usr/sbin/sshd
+
+# Set this to true only after verifying that at least one sudo/admin user can
+# log in over SSH with a public key.
+ssh_confirm_key_based_access: false
+
+ssh_enable_public_key_authentication: true
+ssh_disable_password_authentication: true
+ssh_enforce_public_key_authentication: true
+ssh_disable_root_login: true
+ssh_disable_empty_passwords: true
+
+# Extra global sshd options, for example:
+# ssh_extra_sshd_options:
+#   - option: AllowUsers
+#     value: "admin deploy"
+ssh_extra_sshd_options: []
+
+# Optional public keys to install before disabling password login.
+# ssh_authorized_keys:
+#   - user: admin
+#     key: "ssh-ed25519 AAAA..."
+#     home: /home/admin
+#     group: admin
+ssh_authorized_keys: []

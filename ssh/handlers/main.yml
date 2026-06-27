@@ -1,0 +1,7 @@
+#SPDX-License-Identifier: MIT-0
+---
+- name: Reload ssh
+  ansible.builtin.service:
+    name: "{{ ssh_service_name }}"
+    state: reloaded
+  when: ssh_manage_service | bool
